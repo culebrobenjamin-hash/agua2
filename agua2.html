@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reto: El Ciclo del Agua</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --secondary: #00d4ff;
+            --dark: #1a1a2e;
+            --light: #f0f8ff;
+            --danger: #ff4d4d;
+            --success: #28a745;
+            --overlay-color: #2c3e50;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark);
+            color: var(--light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden; /* Evitar scroll horizontal */
+        }
+
+        /* --- CONTENEDOR PRINCIPAL DEL JUEGO --- */
+        #game-container {
+            width: 95%;
+            max-width: 900px;
+            background: #fff;
+            color: #333;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header del juego */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats {
+            font-weight: bold;
+            display: flex;
+            gap: 15px;
+            font-size: 1.1rem;
+        }
+
+        /* Área Visual (Imagen + Cuadros) */
+        #visual-area {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background-image: url('https://i.postimg.cc/MH3V8mzg/Captura-de-pantalla-2023-03-21-145856.png');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+            border-bottom: 5px solid var(--dark);
+        }
+
+        #grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+
+        .cover-block {
+            background-color: var(--overlay-color);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: opacity 0.5s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(255,255,255,0.2);
+            font-size: 2rem;
+            z-index: 10;
+        }
+
+        .cover-block.hidden {
+            opacity: 0;
+            pointer-events: none; /* Permite ver la imagen debajo sin bloquear */
+        }
+
+        /* Área de Preguntas */
+        #quiz-area {
+            padding: 20px;
+            text-align: center;
+            background: #f9f9f9;
+            flex-grow: 1;
+        }
+
+        #timer-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        #timer-fill {
+            height: 100%;
+            background: var(--danger);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        h2.question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button.option-btn {
+            background: white;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        button.option-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,123,255,0.3);
+        }
+
+        button.option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+            transform: none;
+        }
+
+        button.option-btn.correct {
+            background: var(--success) !important;
+            border-color: var(--success) !important;
+            color: white !important;
+        }
+
+        button.option-btn.wrong {
+            background: var(--danger) !important;
+            border-color: var(--danger) !important;
+            color: white !important;
+        }
+
+        /* --- LANDING PAGE (Ventas - Derrota) --- */
+        #sales-landing {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            z-index: 9999; /* Máxima prioridad */
+            overflow-y: auto;
+            color: #333;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #sales-landing.active {
+            display: block;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        .landing-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .landing-header h1 {
+            color: var(--danger);
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .promo-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            margin: 30px 0;
+            box-shadow: 0 15px 30px rgba(118, 75, 162, 0.3);
+        }
+
+        .cta-button {
+            display: inline-block;
+            background: #ffc107;
+            color: #333;
+            font-weight: 800;
+            padding: 18px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 1.3rem;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .cta-button:hover {
+            transform: scale(1.05);
+            background: #ffdb58;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        .link-card {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #333;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: block;
+        }
+
+        .link-card:hover {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .retry-btn {
+            margin-top: 40px;
+            padding: 12px 25px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        /* --- PANTALLA DE VICTORIA --- */
+        #win-screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 5000;
+            text-align: center;
+            padding: 20px;
+        }
+        #win-screen.active { display: flex; animation: fadeIn 0.5s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Responsivo móvil */
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            #visual-area { height: 200px; }
+            .landing-header h1 { font-size: 1.8rem; }
+            .promo-box { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
